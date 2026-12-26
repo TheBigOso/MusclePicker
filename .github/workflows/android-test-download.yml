@@ -20,17 +20,28 @@ jobs:
         working-directory: liftonrecord
     steps:
       - uses: actions/checkout@v4
+      - id: tree
+        run: echo "key=apk-x86-$(git rev-parse HEAD:liftonrecord)" >> "$GITHUB_OUTPUT"
+      - id: old
+        uses: actions/cache/restore@v4
+        with:
+          path: apk
+          key: ${{ steps.tree.outputs.key }}
       - uses: actions/setup-node@v4
+        if: steps.old.outputs.cache-hit != 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: liftonrecord/package-lock.json
       - uses: actions/setup-java@v4
+        if: steps.old.outputs.cache-hit != 'true'
         with:
           distribution: temurin
           java-version: 17
       - run: npm ci
+        if: steps.old.outputs.cache-hit != 'true'
       - name: Give the test copy its own name and app id
+        if: steps.old.outputs.cache-hit != 'true'
         run: |
           node -e "
           const fs = require('fs'); const app = JSON.parse(fs.readFileSync('app.json'));
@@ -38,7 +49,15 @@ jobs:
           fs.writeFileSync('app.json', JSON.stringify(app, null, 2));"
           npx expo prebuild --platform android --no-install
       - name: Build the same app for the emulator
-        run: cd android && ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+        if: steps.old.outputs.cache-hit != 'true'
+        run: |
+          (cd android && ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=x86_64)
+          mkdir -p ../apk && cp android/app/build/outputs/apk/release/app-release.apk ../apk/app.apk
+      - uses: actions/cache/save@v4
+        if: steps.old.outputs.cache-hit != 'true'
+        with:
+          path: apk
+          key: ${{ steps.tree.outputs.key }}
       - name: Let the emulator use the machine's hardware
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -51,5 +70,5 @@ jobs:
           arch: x86_64
           profile: pixel_7
           script: |
-            adb install -r liftonrecord/android/app/build/outputs/apk/release/app-release.apk
+            adb install -r apk/app.apk
             python3 .github/workflows/walk.py
