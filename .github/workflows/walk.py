@@ -1,10 +1,18 @@
 """Walks from sign in to the Workout page on an emulator, by test id, and prints the crash if the app closes."""
 import base64, re, subprocess, sys, time
+T0 = time.time()
+_print = print
+def print(*a): _print(f'[{time.time() - T0:4.0f}s]', *a, flush=True)
 APP = 'com.liftonrecord.test'
 def sh(*a, t=90): return subprocess.run(['adb', *a], capture_output=True, text=True, timeout=t).stdout
 def alive(): return bool(sh('shell', 'pidof', APP).strip())
 def nodes():
-    sh('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); x = sh('shell', 'cat', '/sdcard/u.xml')
+    t0 = time.time()
+    for _ in range(3):  # a moving 3D figure can stop Android giving a reading: never fall back on an old one
+        sh('shell', 'rm', '-f', '/sdcard/u.xml'); said = sh('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); x = sh('shell', 'cat', '/sdcard/u.xml')
+        if '<node' in x: break
+        print('no reading:', said.strip()[:120]); alive() or crash('reading the screen')
+    if time.time() - t0 > 6: print(f'slow reading {time.time() - t0:.0f} s')
     out = []
     for n in re.findall(r'<node [^>]*>', x):
         g = lambda k: (re.search(rf' {k}="([^"]*)"', n) or [0, ''])[1]
@@ -52,6 +60,8 @@ for i in range(15):
     if not alive(): crash(f'{2 * i + 4} s after Let\'s go to the workout')
 shot('workout'); seen = ids(); print(seen)
 ok('model-player' in seen and 'model-error' not in seen and 'model-loading' not in seen, 'the 3D figure is on the page with no error and not still loading')
+shot('later'); print('cpu', sh('shell', 'top', '-b', '-n', '1', '-m', '4')[-420:])
+tap('model-play', scroll=True); shot('paused')
 tap('exercise-star.*'); shot('starred')
 first = None
 def top():
