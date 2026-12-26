@@ -37,24 +37,13 @@ jobs:
           app.expo.name = 'Lift On Record Test'; app.expo.android.package = 'com.liftonrecord.test';
           fs.writeFileSync('app.json', JSON.stringify(app, null, 2));"
           npx expo prebuild --platform android --no-install
-      - name: Build it for phones
-        run: |
-          cd android && ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
-          mkdir -p "$RUNNER_TEMP/out" && cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/LiftOnRecord-test.apk"
-          ls -la "$RUNNER_TEMP/out"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: LiftOnRecord-test
-          path: ${{ runner.temp }}/out/LiftOnRecord-test.apk
-          compression-level: 0
-          retention-days: 14
       - name: Build the same app for the emulator
         run: cd android && ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
       - name: Let the emulator use the machine's hardware
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Open it once and take a picture
+      - name: Walk to the Workout page
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -63,18 +52,4 @@ jobs:
           profile: pixel_7
           script: |
             adb install -r liftonrecord/android/app/build/outputs/apk/release/app-release.apk
-            adb logcat -c
-            adb shell am start -W -n com.liftonrecord.test/.MainActivity
-            sleep 25
-            adb exec-out screencap -p > "$RUNNER_TEMP/opened.png"
-            adb logcat -d -s AndroidRuntime:E ReactNativeJS:V > "$RUNNER_TEMP/log.txt"
-            cat "$RUNNER_TEMP/log.txt"
-            adb shell pidof com.liftonrecord.test
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: opened-on-emulator
-          path: |
-            ${{ runner.temp }}/opened.png
-            ${{ runner.temp }}/log.txt
-          if-no-files-found: ignore
+            python3 .github/workflows/walk.py
