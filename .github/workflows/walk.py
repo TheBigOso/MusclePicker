@@ -1,5 +1,5 @@
 """Walks from sign in to the Workout page on an emulator, by test id, and prints the crash if the app closes."""
-import re, subprocess, sys, time
+import base64, re, subprocess, sys, time
 APP = 'com.liftonrecord.test'
 def sh(*a, t=90): return subprocess.run(['adb', *a], capture_output=True, text=True, timeout=t).stdout
 def alive(): return bool(sh('shell', 'pidof', APP).strip())
@@ -30,9 +30,41 @@ sh('logcat', '-c'); sh('shell', 'am', 'start', '-W', '-n', f'{APP}/.MainActivity
 ids = lambda: [r for r, t, b in nodes()]
 if 'email' in ids(): say('email', 'a@b.co'); say('password', 'testing123'); tap('sign-in', scroll=True); time.sleep(4)
 for step in ('home-start-workout', 'group-Chest', 'next-pick'): tap(step, scroll=True)
-time.sleep(3); tap('ex-pick-.*', scroll=True); tap('lets-go', scroll=True)
+time.sleep(3)
+picks = [r for r in ids() if r.startswith('ex-pick-')][:2]; print('picking', picks)
+for p in picks: tap(re.escape(p), scroll=True)
+tap('lets-go', scroll=True)
+def shot(name):
+    """A small picture in the log, since the log is the only thing that can be read back from here."""
+    raw = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout; open('s.png', 'wb').write(raw)
+    subprocess.run('convert s.png -resize 360x -quality 55 s.jpg', shell=True, check=True)
+    d = base64.b64encode(open('s.jpg', 'rb').read()).decode(); print(f'@@{name}@@' + d + '@@end@@')
+def text(want): return next((t for r, t, b in nodes() if r == want), None)
+bad = []
+def ok(cond, what): print(('ok   ' if cond else 'FAIL ') + what); cond or bad.append(what)
 for i in range(15):
     time.sleep(2)
     if not alive(): crash(f'{2 * i + 4} s after Let\'s go to the workout')
-print('STILL OPEN 30 s after Let\'s go'); print([(r, t[:40]) for r, t, b in nodes() if r or t][:40])
-print(sh('logcat', '-d', '-s', 'ReactNativeJS:V')[-3000:])
+shot('workout'); seen = ids(); print(seen)
+ok('model-player' in seen and 'model-error' not in seen and 'model-loading' not in seen, 'the 3D figure is on the page with no error and not still loading')
+tap('exercise-star.*'); shot('starred')
+first = None
+def top():
+    for _ in range(4): sh('shell', 'input', 'swipe', '540', '900', '540', '1900', '200')
+    time.sleep(1)
+find('sets-for', scroll=True); first = text('sets-for')
+if 'set-weight-1' not in ids(): tap('set-1', scroll=True)
+tap('set-weight-1', scroll=True); sh('shell', 'input', 'text', '135'); time.sleep(1); sh('shell', 'input', 'keyevent', '4'); time.sleep(2)
+tap('set-done-1', scroll=True); find('set-numbers-1', scroll=True); print('set 1 reads', text('set-numbers-1') or text('set-1')); 
+ok('135' in ((text('set-numbers-1') or '') + (text('set-1') or '')), 'set 1 keeps 135 after the keyboard is closed first'); shot('set-done')
+r, t, b = find('sets-for', scroll=True); y = (b[1] + b[3]) // 2
+sh('shell', 'input', 'swipe', '900', str(y), '150', str(y), '200'); time.sleep(4)
+if not alive(): crash('after the swipe')
+find('sets-for', scroll=True); print('exercise', first, '->', text('sets-for')); ok(text('sets-for') != first, 'a swipe left opens the next exercise')
+for _ in range(9):
+    sh('shell', 'input', 'swipe', '540', '1800', '540', '700', '250'); time.sleep(1.5)
+    if not alive(): crash('scrolling down the page')
+shot('bottom'); top(); shot('second')
+tap('finish-workout', scroll=True); time.sleep(4); shot('finished')
+if not alive(): crash('after Finish workout')
+print(sh('logcat', '-d', '-s', 'ReactNativeJS:V')[-3000:]); print('FAILED: ' + '; '.join(bad) if bad else 'ALL PASSED'); sys.exit(1 if bad else 0)
