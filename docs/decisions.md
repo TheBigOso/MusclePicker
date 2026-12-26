@@ -677,6 +677,10 @@ Steve (the project manager) checks every change against this file. Newest entry 
 - Voice, on when the new 3D models go into the phone app: "Once they're fixed, we're probably gonna have to fix some more. When you do the 200 or the 2000. So let's just group them up." So they go in together, later. Then a tap: build the next 200 first and let him look.
 - Chat, then a tap, after asking how a software factory could work for this app: he approved building only the core loop gate first, as one pull request with no helpers (GYM-368). Nothing merges without him.
 
+## 2026-12-25 (chat: the rename finished, and the fonts)
+- Ryan: "ok can we change the name from gymbro to liftonrecord", then "Yeah, go ahead and do that." The app folder is now `liftonrecord/` (PR 1054). Asked whether to prepare the leftover wording in the server messages, the AI coach's instructions and the mockups as a pull request, he said "Yes" (PR 1099). The mockups' logo, "gym" with "bro" in an orange box, became the plain white Lift On Record the app shows. (GYM-324)
+- Asked whether to merge PR 1099 and whether to change the notes from Space Grotesk and Inter to the Barlow font the app and mockups already use, he said "Yeah sounds good". Headings are Barlow Condensed and body text is Barlow. (GYM-22)
+
 ## 2026-12-25 (a tap: the star)
 - Asked whether to fill the star in solid orange when an exercise is starred: "Yes, fill it everywhere". Claude's call: starred muscle groups match. (GYM-353)
 - 2026-12-26 (voice), his answers on the Workout page (pull request 1103):
