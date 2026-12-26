@@ -1,8 +1,10 @@
 #!/bin/bash
-# GYM-370: the same walk 10 times, each from a freshly cleared app.
-pass=0
-for i in 1 2 3 4 5 6 7 8 9 10; do
+# GYM-370: the same walk twice on this emulator, each from a freshly cleared app. Five emulators make 10.
+adb shell settings put global hide_error_dialogs 1   # the emulator's own home screen freezes; walk.py watches our app itself
+adb shell pm disable-user --user 0 com.google.android.googlequicksearchbox >/dev/null 2>&1
+sleep 45; bad=0
+for i in 1 2; do
   adb shell pm clear com.liftonrecord.test >/dev/null
-  if timeout 600 python3 -u .github/workflows/walk.py; then pass=$((pass+1)); echo "RUN $i PASS"; else echo "RUN $i FAIL"; fi
+  if timeout 900 python3 -u .github/workflows/walk.py; then echo "RUN $1-$i PASS"; else echo "RUN $1-$i FAIL"; bad=1; fi
 done
-echo "TOTAL $pass of 10"; [ $pass = 10 ]
+exit $bad

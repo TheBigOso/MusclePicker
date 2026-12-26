@@ -1,11 +1,12 @@
 """Walks from sign in to the Workout page on an emulator, by test id, and prints the crash if the app closes."""
-import base64, re, subprocess, sys, time
+import base64, io, re, subprocess, sys, time
+from PIL import Image
 T0 = time.time()
 _print = print
 def print(*a): _print(f'[{time.time() - T0:4.0f}s]', *a, flush=True)
 APP = 'com.liftonrecord.test'
 def sh(*a, t=90): return subprocess.run(['adb', *a], capture_output=True, text=True, timeout=t).stdout
-def alive(): return bool(sh('shell', 'pidof', APP).strip())
+def alive(): return bool(sh('shell', 'pidof', APP).strip()) and f'ANR in {APP}' not in sh('logcat', '-d', '-s', 'ActivityManager:E')
 def nodes():
     t0 = time.time()
     for _ in range(3):  # a moving 3D figure can stop Android giving a reading: never fall back on an old one
@@ -39,7 +40,10 @@ def tap(want, **k):
     rid, text, b = find(want, **k); sh('shell', 'input', 'tap', str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); print('tapped', rid or text); time.sleep(2.5)
     if not alive(): crash(f'after {want}')
 def say(want, words): tap(want); sh('shell', 'input', 'text', words); sh('shell', 'input', 'keyevent', '111'); time.sleep(1)
-sh('logcat', '-c'); sh('shell', 'am', 'start', '-W', '-n', f'{APP}/.MainActivity'); time.sleep(12)
+for k in range(12):  # wait for a working emulator first; a sick one is no test of the app
+    if sh('shell', 'getprop', 'sys.boot_completed').strip() == '1' and 'mCurrentFocus' in sh('shell', 'dumpsys', 'window'): break
+    time.sleep(5)
+sh('logcat', '-c'); sh('shell', 'am', 'start', '-n', f'{APP}/.MainActivity'); time.sleep(12)
 ids = lambda: [r for r, t, b in nodes()]
 if 'email' in ids(): say('email', 'a@b.co'); say('password', 'testing123'); tap('sign-in', scroll=True); time.sleep(4)
 for step in ('home-start-workout', 'group-Chest', 'next-pick'): tap(step, scroll=True)
@@ -76,6 +80,20 @@ find('sets-for', scroll=True); print('exercise', first, '->', text('sets-for'));
 shot('second')
 r, t, b = find('model-play', scroll=True); print('figure button:', t); time.sleep(6); seen = ids(); shot('figure')
 ok('model-player' in seen and 'model-error' not in seen and 'model-loading' not in seen, 'the 3D figure is on the page with no error and not still loading')
+def figure():
+    """The part of the screen the 3D figure is in, small and grey."""
+    b = find('model-drag')[2]; raw = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout
+    return Image.open(io.BytesIO(raw)).convert('L').crop((b[0] + 20, b[1] + 20, b[2] - 20, b[3] - 20)).resize((120, 90))
+still = figure(); light = sum(p > 150 for p in still.getdata()) / 10800; print(f'light part of the figure box: {light:.1%}')
+ok(0.02 < light < 0.6, 'the 3D figure is really drawn, not a blank box')
+x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2; sh('shell', 'input', 'tap', str(x), str(y))
+moved = 0; box = find('model-drag')[2]
+for _ in range(6):
+    time.sleep(1.5); raw = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout
+    now = Image.open(io.BytesIO(raw)).convert('L').crop((box[0] + 20, box[1] + 20, box[2] - 20, box[3] - 20)).resize((120, 90))
+    moved = max(moved, sum(abs(p - q) > 25 for p, q in zip(still.getdata(), now.getdata())) / 10800)
+print(f'changed after Play: {moved:.1%}'); ok(moved > 0.01, 'the 3D figure moves after Play'); shot('playing')
+sh('shell', 'input', 'tap', str(x), str(y)); time.sleep(2)
 for _ in range(9):
     sh('shell', 'input', 'swipe', '540', '1800', '540', '700', '250'); time.sleep(1.5)
     if not alive(): crash('scrolling down the page')
