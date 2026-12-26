@@ -25,7 +25,17 @@ def nodes():
         if 'Lift On Record' in title: crash('it stopped responding')
         sh('shell', 'input', 'tap', str((wait[0] + wait[2]) // 2), str((wait[1] + wait[3]) // 2)); time.sleep(4); return nodes()
     return out
+def lost():
+    """True when the emulator itself does not answer: then nothing can be said about the app."""
+    for _ in range(4):
+        if subprocess.run(['adb', 'shell', 'echo', 'here'], capture_output=True, text=True, timeout=60).stdout.strip() == 'here': return False
+        time.sleep(4)
+    return True
 def crash(where):
+    print('adb says:', subprocess.run(['adb', 'devices'], capture_output=True, text=True).stdout.split())
+    if lost(): print(f'EMULATOR LOST: {where}'); sys.exit(3)
+    if alive(): print(f'answered again, app still open: {where}'); return
+    print('last lines:', sh('logcat', '-d', '-t', '150')[-9000:])
     print(f'== THE APP CLOSED: {where}'); print(sh('logcat', '-d', '-b', 'crash')[-7000:])
     print(sh('logcat', '-d', '-s', 'ReactNativeJS:V', 'AndroidRuntime:E', 'ReactNative:W', 'unknown:ReactNative:W', 'libc:F', 'DEBUG:F')[-7000:]); sys.exit(1)
 def find(want, tries=8, scroll=False):
@@ -78,7 +88,11 @@ sh('shell', 'input', 'swipe', '900', str(y), '150', str(y), '200'); time.sleep(4
 if not alive(): crash('after the swipe')
 find('sets-for', scroll=True); print('exercise', first, '->', text('sets-for')); ok(text('sets-for') != first, 'a swipe left opens the next exercise')
 shot('second')
-r, t, b = find('model-play', scroll=True); print('figure button:', t); time.sleep(6); seen = ids(); shot('figure')
+r, t, b = find('model-play', scroll=True)
+for _ in range(4):  # the Finish button floats over the page: bring Play up above it
+    if b[3] < find('finish-workout')[2][1] - 20: break
+    sh('shell', 'input', 'swipe', '540', '1500', '540', '1100', '400'); time.sleep(1.5); r, t, b = find('model-play')
+print('figure button:', t); time.sleep(6); seen = ids(); shot('figure')
 ok('model-player' in seen and 'model-error' not in seen and 'model-loading' not in seen, 'the 3D figure is on the page with no error and not still loading')
 def figure():
     """The part of the screen the 3D figure is in, small and grey."""
