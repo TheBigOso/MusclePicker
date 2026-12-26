@@ -10,6 +10,11 @@ def nodes():
         g = lambda k: (re.search(rf' {k}="([^"]*)"', n) or [0, ''])[1]
         b = list(map(int, re.findall(r'\d+', g('bounds'))))
         if len(b) == 4 and b[2] > b[0] and b[3] > b[1]: out.append((g('resource-id'), g('text') or g('content-desc'), b))
+    wait = next((b for r, t, b in out if r == 'android:id/aerr_wait'), None)
+    if wait:  # Android's "isn't responding" box. Say whose it is: one about our own app is a real failure.
+        title = next((t for r, t, b in out if r == 'android:id/alertTitle'), ''); print('box on screen:', title)
+        if 'Lift On Record' in title: crash('it stopped responding')
+        sh('shell', 'input', 'tap', str((wait[0] + wait[2]) // 2), str((wait[1] + wait[3]) // 2)); time.sleep(4); return nodes()
     return out
 def crash(where):
     print(f'== THE APP CLOSED: {where}'); print(sh('logcat', '-d', '-b', 'crash')[-7000:])
