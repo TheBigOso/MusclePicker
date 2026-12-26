@@ -72,12 +72,14 @@ jobs:
           script: |
             adb install -r apk/app.apk
             pip install --break-system-packages -q pillow
-            timeout 720 python3 -u .github/workflows/walk.py
+            bash .github/workflows/walk10.sh
       - uses: actions/setup-java@v4
+        if: contains(github.event.head_commit.message, '[phone]')
         with:
           distribution: temurin
           java-version: 17
       - name: Build it for phones, only after the walk passed
+        if: contains(github.event.head_commit.message, '[phone]')
         run: |
           [ -d node_modules ] || npm ci
           node -e "
@@ -88,6 +90,7 @@ jobs:
           (cd android && ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a)
           mkdir -p ../phone && cp android/app/build/outputs/apk/release/app-release.apk ../phone/LiftOnRecord-test.apk
       - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[phone]')
         with:
           name: LiftOnRecord-test
           path: phone/LiftOnRecord-test.apk
