@@ -15,7 +15,7 @@
 - Picked for today is hidden, and with it its set counts and Edit (GYM-357).
 - Your stats opens on 7 days. 1 day shows today's sets, 7 days shows seven days with the empty ones blank, and longer ranges show one bar for each time the exercise was done, with its top set (GYM-358).
   - A week with nothing logged shows seven blank days, not a sentence ([picture](empty-week-phone.png)).
-  - **Claude's call, for Ryan to confirm:** when any of the 7 days is blank, the reps go under the date and the reps line (GYM-84) goes. With more than 8 bars there is no room for the weights and reps, so only the first and last date show.
+  - **Claude's call, confirmed by Ryan on 2026-12-26 for now:** when any of the 7 days is blank, the reps go under the date and the reps line (GYM-84) goes. With more than 8 bars there is no room for the weights and reps, so only the first and last date show.
 - Found while checking, also on main: typing a weight and then tapping "Set 2 done" could lose the tap, because a line above went away under the finger. That line now goes when typing starts.
 - Found on the Android emulator: a weight or reps typed in was lost when the keyboard was closed with its own button before tapping "Set 1 done", and the set was saved as Bodyweight. A good number now counts as it is typed. The number of sets has the same fix when the keyboard closes.
 
@@ -91,12 +91,15 @@ Checks that changed with the page: workout, finish, joining, slim, back, save-on
 
 - Independent validation: [PASS on web](../../validation/GYM-349.md). Not on a real phone.
 
+## Mockups
+Updated on 2026-12-26, before the merge: [5 · Workout](https://claude.ai/artifact/Ch5f4PkAY4xZsDX1di8zpT) matches the app at phone, tablet and desktop. The earlier drawing is kept on the page "Earlier design". Source: `design-source/mockup/gen/workout_now.py`.
+
 ## Not done yet
 - Found by the independent check, and already on main: dragging the 3D figure does not turn it properly in a desktop browser. It needs its own ticket.
 - GYM-353: on an Android 14 emulator the star already turned orange in main, so Ryan's bug was not reproduced. "On" was only a thin outline; it is now solid, and he should see on his Pixel whether that settles it.
 - An earlier emulator run on this branch, phone size, was 8 of 8: star, swipe and its end stops, scrolling, Finish workout and the keyboard, and a typed 45 lb kept. It has not been repeated since the merge of main.
 - Not tested: a real phone of any kind, iPhone, Edge, Safari, Firefox, kilograms, reduced motion, screen reader, keyboard only, offline, and the signed-in server build. "Phone" above means a phone-sized window in Chrome.
-- The mockups still show the old page.
+- The other mockup screens (Home, Pick exercises, Stats and the rest) are still the December 5 design.
 - `src/hooks/use-keyboard-open.ts` is the same file as on `claude/gym-360-keyboard`.
 
 ## How to undo it

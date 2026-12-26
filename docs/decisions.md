@@ -679,3 +679,9 @@ Steve (the project manager) checks every change against this file. Newest entry 
 
 ## 2026-12-25 (a tap: the star)
 - Asked whether to fill the star in solid orange when an exercise is starred: "Yes, fill it everywhere". Claude's call: starred muscle groups match. (GYM-353)
+- 2026-12-26 (voice), his answers on the Workout page (pull request 1103):
+  - The top button says "Add more exercises" also when the workout was opened from Home: yes (GYM-350).
+  - Your stats: the reps go under the date when a day is blank, and the bars show no numbers past 8 workouts: fine for now (GYM-358).
+  - Finish workout hides while the keyboard is open: fine (GYM-355).
+  - "Finish: see your stats" waits until every set is checked: good (GYM-356).
+  - The mockups are updated to the new Workout page before the merge.
