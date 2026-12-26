@@ -58,10 +58,7 @@ def ok(cond, what): print(('ok   ' if cond else 'FAIL ') + what); cond or bad.ap
 for i in range(15):
     time.sleep(2)
     if not alive(): crash(f'{2 * i + 4} s after Let\'s go to the workout')
-shot('workout'); seen = ids(); print(seen)
-ok('model-player' in seen and 'model-error' not in seen and 'model-loading' not in seen, 'the 3D figure is on the page with no error and not still loading')
-shot('later'); print('cpu', sh('shell', 'top', '-b', '-n', '1', '-m', '4')[-420:])
-tap('model-play', scroll=True); shot('paused')
+shot('workout')
 tap('exercise-star.*'); shot('starred')
 first = None
 def top():
@@ -76,10 +73,13 @@ r, t, b = find('sets-for', scroll=True); y = (b[1] + b[3]) // 2
 sh('shell', 'input', 'swipe', '900', str(y), '150', str(y), '200'); time.sleep(4)
 if not alive(): crash('after the swipe')
 find('sets-for', scroll=True); print('exercise', first, '->', text('sets-for')); ok(text('sets-for') != first, 'a swipe left opens the next exercise')
+shot('second')
+r, t, b = find('model-play', scroll=True); print('figure button:', t); time.sleep(6); seen = ids(); shot('figure')
+ok('model-player' in seen and 'model-error' not in seen and 'model-loading' not in seen, 'the 3D figure is on the page with no error and not still loading')
 for _ in range(9):
     sh('shell', 'input', 'swipe', '540', '1800', '540', '700', '250'); time.sleep(1.5)
     if not alive(): crash('scrolling down the page')
-shot('bottom'); top(); shot('second')
-tap('finish-workout', scroll=True); time.sleep(4); shot('finished')
+shot('bottom')
+tap('finish-workout'); time.sleep(5); shot('finished')
 if not alive(): crash('after Finish workout')
 print(sh('logcat', '-d', '-s', 'ReactNativeJS:V')[-3000:]); print('FAILED: ' + '; '.join(bad) if bad else 'ALL PASSED'); sys.exit(1 if bad else 0)
