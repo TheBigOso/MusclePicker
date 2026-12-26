@@ -71,6 +71,7 @@ jobs:
           profile: pixel_7
           script: |
             adb install -r apk/app.apk
+            pip install --break-system-packages -q pillow
             python3 .github/workflows/walk.py
       - uses: actions/setup-java@v4
         with:

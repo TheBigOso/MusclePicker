@@ -42,7 +42,7 @@ tap('lets-go', scroll=True)
 def shot(name):
     """A small picture in the log, since the log is the only thing that can be read back from here."""
     raw = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout; open('s.png', 'wb').write(raw)
-    subprocess.run('convert s.png -resize 360x -quality 55 s.jpg', shell=True, check=True)
+    from PIL import Image; im = Image.open('s.png').convert('RGB'); im.resize((360, im.height * 360 // im.width)).save('s.jpg', quality=55)
     d = base64.b64encode(open('s.jpg', 'rb').read()).decode(); print(f'@@{name}@@' + d + '@@end@@')
 def text(want): return next((t for r, t, b in nodes() if r == want), None)
 bad = []
